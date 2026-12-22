@@ -58,11 +58,8 @@ main{max-width:1400px;margin:0 auto;padding:20px 28px 28px}
 .grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px 14px;min-width:0}
 .card.larga{grid-column:1/-1}
-.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:2px}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
 .card h3{margin:0;font-size:15px;font-weight:700}
-.card .perg{margin:2px 0 6px;color:var(--muted);font-size:12px;font-style:italic}
-.card .base{margin:0 0 12px;color:var(--ink-2);font-size:12px}
-.chip{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#fff1d6;color:#7a4d00;font-size:11px;font-weight:600;font-style:normal}
 .tgl{flex:none;padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:11.5px;font-weight:600;color:var(--ink-2)}
 .tgl:hover{border-color:var(--wine);color:var(--wine)}
 .vazio{color:var(--muted);font-size:13px;padding:18px 0}
@@ -216,7 +213,6 @@ function norm(v) { return String(v == null ? '' : v).normalize('NFD').replace(/[
 var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function rotMes(m) { var a = m.split('-'); return MESES[+a[1] - 1] + '/' + a[0]; }
 function dataBR(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
-var BASE_PEQUENA = 30;
 
 /* ---------- estrutura da página ---------- */
 var PREVIA = !!window.DADOS_PREVIA;
@@ -289,14 +285,11 @@ function tabela(itens, base, cab) {
 }
 
 var modoTabela = {}; // cartões que estão mostrando a tabela
-function cartao(id, titulo, pergunta, base, corpo, corpoTabela, opt) {
+function cartao(id, titulo, corpo, corpoTabela, opt) {
   opt = opt || {};
   var tb = !!modoTabela[id];
   return '<section class="card' + (opt.larga ? ' larga' : '') + '" id="c-' + id + '">' +
     '<div class="card-h"><h3>' + esc(titulo) + '</h3>' + (corpoTabela ? '<button class="tgl" data-tgl="' + id + '">' + (tb ? 'Ver gráfico' : 'Ver tabela') + '</button>' : '') + '</div>' +
-    (pergunta ? '<p class="perg">' + esc(pergunta) + '</p>' : '') +
-    '<p class="base">' + (opt.textoBase || ('Base: ' + n(base) + ' respondente' + (base === 1 ? '' : 's') + (opt.multipla ? ' · múltipla escolha, a soma passa de 100%' : ''))) +
-    (base > 0 && base < BASE_PEQUENA ? '<span class="chip">base pequena: interprete com cautela</span>' : '') + '</p>' +
     (tb && corpoTabela ? corpoTabela : corpo) +
     (opt.nota ? '<p class="nota">' + opt.nota + '</p>' : '') + '</section>';
 }
@@ -424,44 +417,44 @@ function renderPerfil() {
 
   // situação profissional
   var itSit = itensDe(T, 'sit');
-  html += cartao('sit', 'Situação profissional', P.titulos.sit, sit.n, barras(itSit, sit.n), tabela(itSit, sit.n));
+  html += cartao('sit', 'Situação profissional', barras(itSit, sit.n), tabela(itSit, sit.n));
 
   // tempo de formado
   var itAno = FAIXAS.map(function (f) { var v = 0; Object.keys(ano.v).forEach(function (k) { if (+k >= f[0] && +k <= f[1]) v += ano.v[k]; }); return { rot: f[2], v: v }; });
-  html += cartao('ano', 'Tempo de formado', 'Calculado pelo ano de conclusão da graduação e o ano da resposta.', ano.n, colunas(itAno, ano.n), tabela(itAno, ano.n, 'Faixa'));
+  html += cartao('ano', 'Tempo de formado', colunas(itAno, ano.n), tabela(itAno, ano.n, 'Faixa'));
 
   // resultados esperados e fatores de escolha
   var res = T.q.res || { n: 0 }, fat = T.q.fat || { n: 0 };
   var itRes = itensDe(T, 'res'), itFat = itensDe(T, 'fat');
-  html += cartao('res', 'Resultados esperados com a pós-graduação', P.titulos.res, res.n, barras(itRes, res.n), tabela(itRes, res.n), { multipla: true });
-  html += cartao('fat', 'Fatores que influenciaram a escolha do curso', P.titulos.fat, fat.n, barras(itFat, fat.n), tabela(itFat, fat.n), { multipla: true });
+  html += cartao('res', 'Resultados esperados com a pós-graduação', barras(itRes, res.n), tabela(itRes, res.n));
+  html += cartao('fat', 'Fatores que influenciaram a escolha do curso', barras(itFat, fat.n), tabela(itFat, fat.n));
 
   // especialidades
   var espQ = T.q.esp || { n: 0 };
   var itEsp = itensDe(T, 'esp', { top: 15 });
   var itEspTodas = itensDe(T, 'esp');
-  html += cartao('esp', 'Especialidades mais citadas', P.titulos.esp, espQ.n, barras(itEsp, espQ.n) + maisNaTabela(itEsp, 'especialidades'), tabela(itEspTodas, espQ.n, 'Especialidade'),
-    { multipla: true, nota: 'Respostas de texto livre agrupadas por especialidade. Uma resposta pode citar mais de uma. "Outras": respostas que não indicam uma especialidade reconhecida. Apenas para quem se declarou especialista, residente ou com subespecialidade.' });
+  html += cartao('esp', 'Especialidades mais citadas', barras(itEsp, espQ.n) + maisNaTabela(itEsp, 'especialidades'), tabela(itEspTodas, espQ.n, 'Especialidade'),
+    { nota: 'Respostas de texto livre agrupadas por especialidade. Uma resposta pode citar mais de uma. "Outras": respostas que não indicam uma especialidade reconhecida. Apenas para quem se declarou especialista, residente ou com subespecialidade.' });
 
   // ambientes e atuação
   var amb = T.q.amb || { n: 0 }, atua = T.q.atua || { n: 0 };
   var itAmb = itensDe(T, 'amb'), itAtua = itensDe(T, 'atua');
-  html += cartao('amb', 'Ambientes de atuação', P.titulos.amb, amb.n, barras(itAmb, amb.n), tabela(itAmb, amb.n), { multipla: true, nota: nota('amb') });
-  html += cartao('atua', 'Já atua na área da pós-graduação?', P.titulos.atua, atua.n, barras(itAtua, atua.n), tabela(itAtua, atua.n), { nota: nota('atua') });
+  html += cartao('amb', 'Ambientes de atuação', barras(itAmb, amb.n), tabela(itAmb, amb.n), { nota: nota('amb') });
+  html += cartao('atua', 'Já atua na área da pós-graduação?', barras(itAtua, atua.n), tabela(itAtua, atua.n), { nota: nota('atua') });
 
   // interesse em outras áreas
   var intQ = T.q.int || { n: 0 };
   var itInt = itensDe(T, 'int', { top: 12 });
   var itIntTodas = itensDe(T, 'int');
-  html += cartao('int', 'Interesse em outras áreas da Medicina', P.titulos.int, intQ.n, barras(itInt, intQ.n) + maisNaTabela(itInt, 'áreas'), tabela(itIntTodas, intQ.n, 'Área'),
-    { multipla: true, nota: nota('int', 'Respostas de texto livre agrupadas por área.') });
+  html += cartao('int', 'Interesse em outras áreas da Medicina', barras(itInt, intQ.n) + maisNaTabela(itInt, 'áreas'), tabela(itIntTodas, intQ.n, 'Área'),
+    { nota: nota('int', 'Respostas de texto livre agrupadas por área.') });
 
   // respostas por mês (com filtro de curso, todos os meses; fora do período em cor clara)
   var porMes = {}; P.grupos.filter(doCurso).forEach(function (g) { porMes[g.m] = (porMes[g.m] || 0) + g.n; });
   var itMes = MESES_P.map(function (m) { return { rot: rotMes(m), v: porMes[m] || 0, fora: m < F.de || m > F.ate }; });
   var totMes = 0; itMes.forEach(function (i) { totMes += i.v; });
-  html += cartao('mes', 'Respostas por mês', '', totMes, colunas(itMes, totMes, { semPct: true }),
-    tabela(itMes, totMes, 'Mês'), { textoBase: 'Todos os meses' + (F.curso ? ' do curso selecionado' : '') + '. Os meses fora do período filtrado aparecem em cor clara.' });
+  html += cartao('mes', 'Respostas por mês', colunas(itMes, totMes, { semPct: true }),
+    tabela(itMes, totMes, 'Mês'));
 
   // respostas por curso
   var itCur = Object.keys(porCurso).map(function (k) { var c = porCurso[k]; return { rot: c.rot, v: c.v, chave: k, hi: k === F.curso }; })
@@ -469,10 +462,10 @@ function renderPerfil() {
   var totCur = 0; itCur.forEach(function (i) { totCur += i.v; });
   var mostrar = verTodosCursos ? itCur : itCur.slice(0, 15);
   if (F.curso && !verTodosCursos && !mostrar.some(function (i) { return i.hi; })) mostrar = mostrar.concat(itCur.filter(function (i) { return i.hi; }));
-  html += cartao('cur', 'Respostas por curso', '', totCur,
+  html += cartao('cur', 'Respostas por curso',
     barras(mostrar, totCur, { clique: true }) + (itCur.length > 15 ? '<div class="mais"><button class="btn" id="verCursos">' + (verTodosCursos ? 'Mostrar só os 15 maiores' : 'Mostrar todos os ' + itCur.length + ' cursos') + '</button></div>' : ''),
     tabela(itCur, totCur, 'Curso'),
-    { larga: true, textoBase: 'Base: ' + n(totCur) + ' respondentes no período (sem o filtro de curso). Clique em um curso para filtrar o dashboard.' });
+    { larga: true });
 
   html += '</div>';
   pagina.innerHTML = html;
@@ -669,9 +662,8 @@ function renderSatisfacao() {
     // item com mais N/A, comparado com as respostas desse mesmo item
     var jNA = b.itens.reduce(function (m, j) { return T.it[j][5] > T.it[m][5] ? j : m; }, b.itens[0]);
     var na = T.it[jNA][5], totResp = totArr(T.it[jNA]) + na;
-    html += cartao('b-' + norm(b.nome), b.nome, '', base, resumo + legenda(comNA) + (base ? '<div class="bh">' + linhas + '</div>' : '<p class="vazio">Sem respostas para os filtros selecionados.</p>'), tab,
-      { textoBase: 'Base: ' + n(base) + ' respondente' + (base === 1 ? '' : 's') + ' com nota',
-        nota: na ? n(na) + ' estudante' + (na === 1 ? '' : 's') + ' (' + p(na / totResp) + ') marcaram <b>N/A (não se aplica)</b>. O N/A aparece na barra, mas fica fora da base, da média e do percentual de satisfeitos.' : '' });
+    html += cartao('b-' + norm(b.nome), b.nome, resumo + legenda(comNA) + (base ? '<div class="bh">' + linhas + '</div>' : '<p class="vazio">Sem respostas para os filtros selecionados.</p>'), tab,
+      { nota: na ? n(na) + ' estudante' + (na === 1 ? '' : 's') + ' (' + p(na / totResp) + ') marcaram <b>N/A (não se aplica)</b>. O N/A aparece na barra, mas fica fora da base, da média e do percentual de satisfeitos.' : '' });
   });
 
   // NPS
@@ -692,20 +684,18 @@ function renderSatisfacao() {
     return '<button data-nps="' + m[0] + '"' + (modoNps === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>';
   }).join('') + '</div>';
   html += '<section class="card" id="c-nps"><div class="card-h"><h3>NPS — recomendação do curso</h3>' + botoesNps + '</div>' +
-    '<p class="perg">' + esc(S.tituloNps) + '</p><p class="base">Base: ' + n(N ? N.t : 0) + ' respondentes' +
-    (N && N.t < BASE_PEQUENA ? '<span class="chip">base pequena: interprete com cautela</span>' : '') + '</p>' +
     corpoNps + '<p class="nota">Índice NPS = % de promotores − % de detratores. Vai de −100 a +100.</p></section>';
 
   // evolução mensal (com filtros de curso e disciplina, todos os meses)
   var porMes = {};
   S.grupos.filter(doCurso2).filter(daDisc2).forEach(function (g) { (porMes[g.m] = porMes[g.m] || []).push(g); });
   var evo = MESES_S.map(function (m) { var t = agregar2(porMes[m] || []); return { m: m, t: t, N: nps(t.nps), sat: satisf(geralArr(t)) }; });
-  html += cartao('evo-nps', 'NPS por mês', '', 0, colunasV(evo.map(function (e) {
+  html += cartao('evo-nps', 'NPS por mês', colunasV(evo.map(function (e) {
     return { rot: rotMes(e.m), v: e.N ? e.N.nps : null, txt: e.N ? fmtNps(e.N.nps) : '—', fora: e.m < F2.de || e.m > F2.ate, tip: '<b>' + rotMes(e.m) + '</b>NPS ' + (e.N ? fmtNps(e.N.nps) + ' · ' + n(e.N.t) + ' respostas' : 'sem respostas') };
-  })), null, { textoBase: 'Todos os meses, com os filtros de curso e disciplina. Meses fora do período filtrado aparecem em cor clara.' });
-  html += cartao('evo-sat', 'Satisfação geral por mês', '', 0, colunasV(evo.map(function (e) {
+  })));
+  html += cartao('evo-sat', 'Satisfação geral por mês', colunasV(evo.map(function (e) {
     return { rot: rotMes(e.m), v: e.sat, txt: e.sat == null ? '—' : p(e.sat), fora: e.m < F2.de || e.m > F2.ate, tip: '<b>' + rotMes(e.m) + '</b>' + (e.sat == null ? 'sem respostas' : p(e.sat) + ' de notas 4 e 5 · ' + n(e.t.n) + ' respostas') };
-  })), null, { textoBase: '% de notas 4 e 5 em todos os itens, mês a mês.' });
+  })));
 
   // ranking por curso (ou por disciplina, quando há curso selecionado)
   var porDisc = !!F2.curso;
@@ -743,8 +733,8 @@ function renderSatisfacao() {
   }).join('') + '</tr></thead><tbody>' + linhasR.map(function (r) {
     return '<tr data-rk="' + esc(r.k) + '"' + (r.n < 10 ? ' class="pouca"' : '') + (r.k === F2.disc ? ' style="background:#fde8f1"' : '') + '>' + colsR.map(function (c) { return celula(c, r); }).join('') + '</tr>';
   }).join('') + '</tbody></table></div>';
-  html += cartao('rank', porDisc ? 'Resultados por disciplina — ' + cursos[F2.curso] : 'Resultados por curso', '', 0, tabR, null,
-    { larga: true, textoBase: 'Clique no título de uma coluna para ordenar e em uma linha para filtrar. ▼ marca satisfação abaixo de ' + p(LIMITE_SAT) + ' ou NPS negativo (só com 10 respostas ou mais). Linhas em cinza têm menos de 10 respostas.' });
+  html += cartao('rank', porDisc ? 'Resultados por disciplina — ' + cursos[F2.curso] : 'Resultados por curso', tabR, null,
+    { larga: true });
 
   html += '</div>';
   pagina.innerHTML = html;
